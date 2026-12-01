@@ -52,7 +52,7 @@ Two tables:
 
 **`projects`**: `id` (TEXT PK), `title`, `created_at`
 
-**`authors`**: `id` (TEXT PK), `project_id` (FK), `first_name`, `last_name`, `middle_initial`, `affiliations` (JSON), `roles` (JSON), `author_order`, `added_at`
+**`authors`**: `id` (TEXT PK), `project_id` (FK), `first_name`, `last_name`, `middle_initial`, `affiliations` (JSON), `roles` (JSON), `orcid`, `equal_contribution` (`first`|`last`|empty), `is_corresponding` (0/1), `email`, `phone`, `author_order`, `added_at`
 
 - `affiliations` is a JSON array of objects: `{ institution, city, state, postalCode, country }`
 - `roles` is a JSON array of role name strings

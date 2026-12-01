@@ -59,6 +59,8 @@ const firstNameInput = document.getElementById("author-first-name");
 const middleInitialInput = document.getElementById("author-middle-initial");
 const lastNameInput = document.getElementById("author-last-name");
 const orcidInput = document.getElementById("author-orcid");
+const emailInput = document.getElementById("author-email");
+const phoneInput = document.getElementById("author-phone");
 const affiliationsContainer = document.getElementById("affiliations-container");
 const addAffiliationBtn = document.getElementById("add-affiliation-btn");
 const copyAffiliationBtn = document.getElementById("copy-affiliation-btn");
@@ -287,6 +289,12 @@ function renderAuthors() {
       orcidEl.innerHTML = 'ORCiD: <a href="https://orcid.org/' + escapeHtml(author.orcid) + '" target="_blank" rel="noopener">' + escapeHtml(author.orcid) + '</a>';
       infoDiv.appendChild(orcidEl);
     }
+    if (author.email || author.phone) {
+      const contactEl = document.createElement("div");
+      contactEl.className = "author-contact";
+      contactEl.textContent = [author.email, author.phone].filter(Boolean).join(" \u00B7 ");
+      infoDiv.appendChild(contactEl);
+    }
     infoDiv.appendChild(affEl);
     infoDiv.appendChild(rolesEl);
 
@@ -303,6 +311,23 @@ function renderAuthors() {
     eqDiv.appendChild(eqLabel);
     eqDiv.appendChild(eqSelect);
     infoDiv.appendChild(eqDiv);
+
+    // Corresponding author checkbox
+    const corrDiv = document.createElement("label");
+    corrDiv.className = "author-corresponding";
+    const corrCheckbox = document.createElement("input");
+    corrCheckbox.type = "checkbox";
+    corrCheckbox.checked = !!author.isCorresponding;
+    corrCheckbox.addEventListener("change", () => updateAuthorField(author, { isCorresponding: corrCheckbox.checked }));
+    corrDiv.appendChild(corrCheckbox);
+    corrDiv.appendChild(document.createTextNode(" Corresponding author"));
+    if (author.isCorresponding && !author.email) {
+      const warn = document.createElement("span");
+      warn.className = "corresponding-warning";
+      warn.textContent = "(no email entered)";
+      corrDiv.appendChild(warn);
+    }
+    infoDiv.appendChild(corrDiv);
 
     // Edit button
     const editBtn = document.createElement("button");
@@ -330,8 +355,9 @@ async function moveAuthor(authorId, direction) {
   }
 }
 
-// ===== Update Equal Contribution =====
-async function updateEqualContribution(author, value) {
+// ===== Update Single Author Fields (from author card) =====
+// PUT replaces every field, so send the full author with the changes applied.
+async function updateAuthorField(author, changes) {
   try {
     await api("/projects/" + currentProjectId + "/authors/" + author.id, {
       method: "PUT",
@@ -342,13 +368,21 @@ async function updateEqualContribution(author, value) {
         affiliations: author.affiliations,
         roles: author.roles,
         orcid: author.orcid || "",
-        equalContribution: value
+        equalContribution: author.equalContribution || "",
+        isCorresponding: !!author.isCorresponding,
+        email: author.email || "",
+        phone: author.phone || "",
+        ...changes
       })
     });
     await fetchAuthors();
   } catch (err) {
-    console.error("Error updating equal contribution:", err);
+    console.error("Error updating author:", err);
   }
+}
+
+function updateEqualContribution(author, value) {
+  return updateAuthorField(author, { equalContribution: value });
 }
 
 // ===== Name Helpers =====
@@ -383,6 +417,8 @@ function openModal(author = null) {
   middleInitialInput.value = author ? author.middleInitial : "";
   lastNameInput.value = author ? author.lastName : "";
   orcidInput.value = author ? (author.orcid || "") : "";
+  emailInput.value = author ? (author.email || "") : "";
+  phoneInput.value = author ? (author.phone || "") : "";
 
   // Affiliations
   affiliationsContainer.innerHTML = "";
@@ -571,9 +607,16 @@ async function saveAuthor() {
   const lastName = lastNameInput.value.trim();
   const middleInitial = middleInitialInput.value.trim();
   const orcid = orcidInput.value.trim();
+  const email = emailInput.value.trim();
+  const phone = phoneInput.value.trim();
 
   if (!firstName || !lastName) {
     alert("Please enter a first and last name.");
+    return;
+  }
+
+  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    alert("Please enter a valid email address (or leave it blank).");
     return;
   }
 
@@ -602,14 +645,18 @@ async function saveAuthor() {
   modalSaveBtn.disabled = true;
   modalSaveBtn.textContent = "Saving...";
 
-  // Preserve existing equalContribution when editing via modal
+  // Preserve card-level settings (equal contribution, corresponding) when editing via modal
   let equalContribution = "";
+  let isCorresponding = false;
   if (editingAuthorId) {
     const existing = authors.find((a) => a.id === editingAuthorId);
-    if (existing) equalContribution = existing.equalContribution || "";
+    if (existing) {
+      equalContribution = existing.equalContribution || "";
+      isCorresponding = !!existing.isCorresponding;
+    }
   }
 
-  const payload = { firstName, lastName, middleInitial, affiliations, roles, orcid, equalContribution };
+  const payload = { firstName, lastName, middleInitial, affiliations, roles, orcid, equalContribution, isCorresponding, email, phone };
 
   try {
     if (editingAuthorId) {
@@ -694,6 +741,7 @@ function generateAuthorList() {
     }
     if (author.equalContribution === "first") suffix += "*";
     if (author.equalContribution === "last") suffix += "\u2020";
+    if (author.isCorresponding) suffix += "\u2021";
     return displayName + suffix;
   });
 
@@ -712,6 +760,20 @@ function generateAuthorList() {
     output += "\n";
     if (hasCoFirst) output += "\n* These authors contributed equally to this work.";
     if (hasCoSenior) output += "\n\u2020 These authors contributed equally as senior authors.";
+  }
+
+  // Corresponding author contact block
+  const corresponding = authors.filter((a) => a.isCorresponding);
+  if (corresponding.length > 0) {
+    output += "\n\n\u2021 " + (corresponding.length > 1 ? "Corresponding authors:" : "Corresponding author:");
+    corresponding.forEach((author, i) => {
+      if (i > 0) output += "\n";
+      output += "\n" + formatDisplayName(author);
+      const primaryAff = (author.affiliations || []).map(formatAffiliation).find(Boolean);
+      if (primaryAff) output += "\n" + primaryAff;
+      if (author.email) output += "\nEmail: " + author.email;
+      if (author.phone) output += "\nPhone: " + author.phone;
+    });
   }
 
   return output;

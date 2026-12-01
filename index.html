@@ -93,6 +93,18 @@
       <input type="text" id="author-orcid" placeholder="e.g. 0000-0002-1825-0097" maxlength="19">
       <span class="field-hint">Format: XXXX-XXXX-XXXX-XXXX</span>
 
+      <div class="contact-fields">
+        <div>
+          <label for="author-email">Email</label>
+          <input type="email" id="author-email" placeholder="name@institution.edu" maxlength="254">
+        </div>
+        <div>
+          <label for="author-phone">Phone</label>
+          <input type="tel" id="author-phone" placeholder="e.g. +1 555-555-5555" maxlength="50">
+        </div>
+      </div>
+      <span class="field-hint">Optional. Used only if you are the corresponding author.</span>
+
       <label>Affiliations</label>
       <div id="affiliations-container"></div>
       <div class="affiliation-actions">

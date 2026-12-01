@@ -663,3 +663,43 @@ footer a:hover {
     flex-wrap: wrap;
   }
 }
+
+/* ===== Corresponding Author ===== */
+.contact-fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+}
+
+@media (max-width: 600px) {
+  .contact-fields {
+    grid-template-columns: 1fr;
+  }
+}
+
+.author-card .author-contact {
+  font-size: 0.8rem;
+  color: #888;
+  margin-top: 0.15rem;
+}
+
+.author-card .author-corresponding {
+  font-size: 0.8rem;
+  color: #888;
+  margin-top: 0.25rem;
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  cursor: pointer;
+  font-weight: normal;
+}
+
+.author-card .author-corresponding input {
+  width: auto;
+  margin: 0;
+}
+
+.corresponding-warning {
+  color: #e67e22;
+  margin-left: 0.25rem;
+}
